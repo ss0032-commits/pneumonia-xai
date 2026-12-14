@@ -1,0 +1,4 @@
+split,Normal,Pneumonia,Patients
+test,234,390,431
+train,1156,2930,2360
+val,193,496,398

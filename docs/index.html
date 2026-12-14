@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainable pneumonia screening</title>
+<meta name="claude:search" content="A project website for an explainable chest X-ray pneumonia screening model, with a live in-browser demo that classifies an uploaded X-ray and shows a Grad-CAM style heatmap. It presents the dataset, internal and external test results, and a measured check of where the heatmaps fall. Clean white report style with a yellow highlight on the key figure; also a final-year project showcase or research poster page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#4f5b66,#a7b2bd);--line:light-dark(#dde2e7,#2b333b);--soft:light-dark(#f4f6f8,#171d23);--slab:#ffd84a;--slabink:#101418;--slate:light-dark(#3d4b59,#c3ccd5);--bad:light-dark(#b42318,#ff8a7a);--good:light-dark(#1f6f43,#7fd6a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .5em;font-weight:800;letter-spacing:-.01em}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:19px;font-weight:700;line-height:1.3}
+p{margin:0 0 1em;max-width:70ch}a{color:inherit}.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:64px 0;border-top:1px solid var(--line)}
+.mute{color:var(--mute)}.small{font-size:13.5px}img{max-width:100%;height:auto;display:block;border-radius:8px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:13.5px;color:var(--mute);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+button,.btn{font:600 15px Manrope,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}button.pri{background:var(--ink);color:var(--bg)}button:focus-visible,.btn:focus-visible,label.drop:focus-within{outline:3px solid var(--slab);outline-offset:2px}button:disabled{opacity:.5;cursor:wait}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:18px;align-items:center;min-height:58px}.brand{font-weight:800;white-space:nowrap}
+.nav{display:flex;gap:18px;overflow-x:auto;font-size:14.5px;font-weight:600;scrollbar-width:none}.nav a{text-decoration:none;color:var(--mute);white-space:nowrap;padding:8px 0}.nav a:hover{color:var(--ink)}
+@media(max-width:900px){.top{position:static}}
+</style>
+<header class="top"><div class="wrap">
+<span class="brand">Pneumonia XAI</span>
+<nav class="nav scroll" aria-label="Sections"><a href="#demo">Live demo</a><a href="#results">Results</a><a href="#generalisation">New hospital</a><a href="#explain">Explanations</a><a href="#method">Method</a><a href="#team">Team</a></nav>
+</div></header>
+
+<style>
+.hero{padding-top:40px;padding-bottom:56px}.hero .lead{font-size:18px;color:var(--slate);max-width:62ch}
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:20ch}
+.demo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pic{position:relative;aspect-ratio:1;background:#000;border-radius:10px;overflow:hidden}
+.pic canvas{width:100%;height:100%;display:block}.pic span{position:absolute;left:8px;top:8px;font-size:12.5px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;padding:3px 8px;border-radius:6px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+label.drop{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}label.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.stage.over{outline:3px dashed var(--slab)}
+.verdict{border-radius:14px;padding:20px;border:1px solid var(--line)}
+.verdict .lab{font-size:13.5px;color:var(--mute);font-weight:600}.verdict .res{font-size:clamp(26px,3.5vw,34px);font-weight:800;line-height:1.1;margin:4px 0 14px}
+.res.pos{color:var(--bad)}.res.neg{color:var(--good)}
+.meter{height:14px;background:var(--line);border-radius:7px;position:relative;overflow:visible;margin:8px 0 4px}.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:7px;transition:width .4s}
+.meter b{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--bad)}
+.row{display:flex;justify-content:space-between;font-size:14px}
+.status{font-size:14px;color:var(--mute);margin-top:12px;min-height:1.6em}
+.note{font-size:13.5px;color:var(--mute);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<main>
+<div class="wrap hero" id="demo">
+<h1>Pneumonia screening that shows where it looked</h1>
+<p class="lead">A DenseNet121 model flags pneumonia on a chest X-ray and draws a heatmap of the regions behind its decision. It runs entirely in your browser: the image never leaves this page.</p>
+<div class="demo">
+<div class="stage" id="stage">
+<div class="pics">
+<div class="pic"><canvas id="cIn" width="448" height="448" aria-label="Uploaded chest X-ray"></canvas><span>X-ray</span></div>
+<div class="pic"><canvas id="cCam" width="448" height="448" aria-label="Heatmap overlay"></canvas><span>Heatmap</span></div>
+</div>
+<div class="ctrls">
+<label class="drop">Upload an X-ray<input type="file" id="file" accept="image/*"></label>
+<button id="exP" type="button">Example: pneumonia</button>
+<button id="exN" type="button">Example: normal</button>
+</div>
+<div class="status" id="status" role="status">Loading the model (about 40 MB, once)…</div>
+</div>
+<div class="verdict">
+<div class="lab">Result</div>
+<div class="res" id="res">Waiting for an image</div>
+<div class="row"><span>Pneumonia probability</span><strong id="pv">–</strong></div>
+<div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i><b id="thr"></b></div>
+<div class="row small mute"><span>0%</span><span id="thrlab">red line = decision threshold</span><span>100%</span></div>
+<p class="small mute" style="margin-top:14px">Red areas in the heatmap influenced the decision most. Drop a frontal chest X-ray (JPEG or PNG) on the panel, or pick an example from the Kermany test set.</p>
+<div class="note"><strong>Decision support only.</strong> This is a student research prototype, not a medical device. Every result must be reviewed by a qualified clinician.</div>
+</div>
+</div>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:22px 20px 22px 0}.kpi .v{font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1}.kpi .k{font-size:14px;color:var(--mute);margin-top:8px}
+.kpi.hi .v{background:var(--slab);color:var(--slabink);display:inline-block;padding:4px 10px;border-radius:6px}
+</style>
+<div class="wrap"><div class="kpis">
+<div class="kpi hi"><div class="v">0.997</div><div class="k">Recall on 624 test X-rays (DenseNet121): 1 of 390 pneumonia cases missed</div></div>
+<div class="kpi"><div class="v">0.981</div><div class="k">AUC on the internal Kermany test set</div></div>
+<div class="kpi"><div class="v">0.943</div><div class="k">AUC on 2,000 adult X-rays from a different hospital (RSNA)</div></div>
+<div class="kpi"><div class="v">1.3–1.6×</div><div class="k">More heatmap energy on the lungs than chance, on external data</div></div>
+</div></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:14px;margin:8px 0 6px}.bar h4{margin:0 0 6px;font-size:15px}.bl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.bt{height:16px;background:var(--line);border-radius:4px;overflow:hidden}.bt i{display:block;height:100%;background:var(--slate)}.bt i.hi{background:var(--ink)}.bl em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+figure{margin:0}figcaption{font-size:13.5px;color:var(--mute);margin-top:8px}
+</style>
+<section id="results"><div class="wrap">
+<h2>All three models catch almost every pneumonia case</h2>
+<p class="mute">Kermany paediatric test set: 624 X-rays (390 pneumonia, 234 normal), never used for training or tuning. Thresholds were set on validation data to keep recall at or above 0.95.</p>
+<div class="scroll"><table class="stack" id="tInt"><thead><tr><th>Model</th><th>AUC</th><th>Recall</th><th>Specificity</th><th>Precision</th><th>F1</th><th>Accuracy</th><th>Missed cases</th></tr></thead><tbody></tbody></table></div>
+<p class="small mute" style="margin-top:10px">The trade-off is specificity: ResNet50 and DenseNet121 flag about 65 of 234 normal X-rays, which a clinician then reviews. EfficientNet-B0 gives the best balance with the fewest parameters (5.3 M).</p>
+<figure style="margin-top:28px"><img src="img/04_confusion_matrices_test.jpg" alt="Confusion matrices for the three models on the Kermany test set" loading="lazy"><figcaption>Confusion matrices, Kermany test set</figcaption></figure>
+<figure style="margin-top:24px;max-width:520px"><img src="img/05_roc_test.jpg" alt="ROC curves for the three models" loading="lazy"><figcaption>ROC curves: all three models above 0.97 AUC</figcaption></figure>
+</div></section>
+
+<section id="generalisation"><div class="wrap">
+<h2>At a new hospital, ranking holds but recall drops</h2>
+<p>On 2,000 adult X-rays from the RSNA Pneumonia Detection Challenge (USA), with the threshold left unchanged, AUC fell by under 0.05. Recall fell by 7–12 points: the models now miss 78 to 149 of 1,000 pneumonia cases. A threshold tuned at one hospital should be re-checked on local data before use.</p>
+<div class="two">
+<div><h3>AUC</h3><div class="bars" id="bAuc"></div></div>
+<div><h3>Recall at the unchanged threshold</h3><div class="bars" id="bRec"></div></div>
+</div>
+<p class="small mute">Dark bar: Kermany test (children, China). Grey bar: RSNA (adults, USA).</p>
+<div class="scroll" style="margin-top:20px"><table class="stack" id="tExt"><thead><tr><th>Model (RSNA)</th><th>AUC</th><th>Recall</th><th>Specificity</th><th>Precision</th><th>F1</th><th>Accuracy</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.gal figure{flex:0 0 min(860px,92%);scroll-snap-align:start}
+.galnav{display:flex;gap:10px;margin:12px 0 0}
+</style>
+<section id="explain"><div class="wrap">
+<h2>Heatmaps favour the lungs, but not only the lungs</h2>
+<p>A lung-segmentation model outlined both lungs on 200 pneumonia X-rays per dataset. We then measured how much heatmap energy fell inside them, against a random heatmap (the lung area's share of the image).</p>
+<div class="scroll"><table class="stack" id="tXai"><thead><tr><th>Model</th><th>Method</th><th>Kermany: in lungs</th><th>vs chance</th><th>RSNA: in lungs</th><th>vs chance</th><th>Hottest pixel in lungs (RSNA)</th></tr></thead><tbody></tbody></table></div>
+<p class="small mute" style="margin-top:10px">Chance level: 0.347 on Kermany and 0.272 on RSNA. Raw shares are lower on RSNA because adult lungs fill less of the image, but relative to chance the focus is the same or stronger.</p>
+<div class="two" style="margin-top:20px">
+<div><h3>What this shows</h3>
+<p>Every model puts more heat on the lungs than chance: 1.2–1.3× on Kermany and 1.3–1.6× on RSNA. Still, more than half of the heat lands on the heart, spine, borders and corners, the shortcut pattern reported in earlier studies.</p></div>
+<div><h3>Accuracy is not trustworthiness</h3>
+<p>DenseNet121 has the best AUC, yet its hottest pixel lands in the lungs on only 28–30% of Kermany images, below chance (35%). EfficientNet-B0 with Grad-CAM++ gives the most lung-focused explanations: 1.57× chance, and its hottest pixel falls in the lungs on 64% of RSNA images.</p></div>
+</div>
+<div class="gal" id="gal">
+<figure><img src="img/07_gradcam_densenet121.jpg" alt="DenseNet121 Grad-CAM and Grad-CAM++ examples: true positives, true negatives, false positives and false negatives" loading="lazy"><figcaption>DenseNet121: original, Grad-CAM and Grad-CAM++ for correct and wrong predictions</figcaption></figure>
+<figure><img src="img/10_shortcut_cases.jpg" alt="Six X-rays whose heatmaps fall mostly outside the lungs" loading="lazy"><figcaption>Shortcut cases: only 10–19% of the heat inside the lungs, on the centre of the chest and image corners</figcaption></figure>
+<figure><img src="img/08_lung_masks_check.jpg" alt="Lung masks in green on three Kermany and three RSNA X-rays" loading="lazy"><figcaption>Automatic lung masks (green) used for the measurement</figcaption></figure>
+<figure><img src="img/07_gradcam_efficientnet_b0.jpg" alt="EfficientNet-B0 Grad-CAM examples" loading="lazy"><figcaption>EfficientNet-B0 explanations</figcaption></figure>
+<figure><img src="img/07_gradcam_resnet50.jpg" alt="ResNet50 Grad-CAM examples" loading="lazy"><figcaption>ResNet50 explanations</figcaption></figure>
+</div>
+<div class="galnav"><button type="button" id="gPrev">Previous</button><button type="button" id="gNext">Next</button></div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:s;margin:20px 0 28px}@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border:1px solid var(--line);border-radius:12px;padding:16px}.step h3{margin-bottom:6px}.step p{font-size:14.5px;color:var(--mute);margin:0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;font-size:15px}@media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr)}}.facts div{border-bottom:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:12px}.facts span{color:var(--mute)}.facts b{text-align:right;font-weight:600}
+</style>
+<section id="method"><div class="wrap">
+<h2>Built to avoid the usual shortcuts</h2>
+<p>Every choice below targets a gap in earlier work: leaky splits, single-dataset testing and heatmaps judged only by eye.</p>
+<div class="steps">
+<div class="step"><h3>Split by patient</h3><p>5,856 Kermany X-rays re-split so no child appears twice. 457 images of 149 patients who also appear in the test set were removed.</p></div>
+<div class="step"><h3>Fine-tune three CNNs</h3><p>ResNet50, DenseNet121 and EfficientNet-B0 from ImageNet weights: 3 epochs on the new head, then up to 10 on all layers.</p></div>
+<div class="step"><h3>Recall-first threshold</h3><p>Highest cut-off that keeps validation recall at or above 0.95, chosen without touching the test sets.</p></div>
+<div class="step"><h3>Test, explain, measure</h3><p>Internal and external tests, Grad-CAM and Grad-CAM++ heatmaps, and a lung-mask score for each.</p></div>
+</div>
+<div class="two">
+<div><h3>Data</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Split</th><th>Normal</th><th>Pneumonia</th><th>Patients</th></tr></thead><tbody>
+<tr><td>Train</td><td>1,156</td><td>2,930</td><td>2,360</td></tr><tr><td>Validation</td><td>193</td><td>496</td><td>398</td></tr><tr><td>Test (Kermany)</td><td>234</td><td>390</td><td>431</td></tr><tr><td>External (RSNA)</td><td>1,000</td><td>1,000</td><td>–</td></tr>
+</tbody></table></div>
+<p class="small mute" style="margin-top:10px">RSNA: "Normal" vs "Lung Opacity" images; the "No Lung Opacity / Not Normal" class was left out.</p></div>
+<div><h3>Training setup</h3><div class="facts">
+<div><span>Input</span><b>224 × 224, grayscale to 3 channels</b></div><div><span>Optimiser</span><b>Adam, batch 32</b></div>
+<div><span>Learning rate</span><b>1e-3 head, 1e-4 full</b></div><div><span>Loss</span><b>Weighted cross-entropy</b></div>
+<div><span>Augmentation</span><b>±10° rotation, shift, zoom, contrast</b></div><div><span>Early stopping</span><b>4 epochs on val AUC</b></div>
+<div><span>Hardware</span><b>Colab, NVIDIA T4</b></div><div><span>Seed</span><b>42</b></div>
+</div></div>
+</div>
+<figure style="margin-top:28px"><img src="img/02_sample_images.jpg" alt="Sample normal and pneumonia X-rays from the Kermany training set" loading="lazy"><figcaption>Sample training X-rays: normal (top), pneumonia (bottom)</figcaption></figure>
+<h3 style="margin-top:28px">Limitations</h3>
+<p>Training used children's X-rays from one hospital only. The external test left out RSNA's hardest class. Grad-CAM maps are coarse (7 × 7), and no radiologist has reviewed the predictions. The live demo shows the class activation map of the final layer, which is the Grad-CAM map for this network's last block.</p>
+</div></section>
+
+<style>
+.foot{background:var(--soft);border-top:1px solid var(--line);padding:48px 0}.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:700px){.team{grid-template-columns:minmax(0,1fr)}}
+.team div{font-size:15px}.team b{display:block;font-size:17px}
+</style>
+</main>
+<footer class="foot" id="team"><div class="wrap">
+<h2>Team</h2>
+<div class="team">
+<div><b>Shiv Sharma</b><span class="mute">RA2311003012377</span></div>
+<div><b>Soham Singh</b><span class="mute">RA2311003012391</span></div>
+<div><b>Dr. M. Janani</b><span class="mute">Guide, Assistant Professor, Department of Computing Technologies</span></div>
+</div>
+<p class="mute" style="margin-top:24px">Major Project, Batch B414 · School of Computing, SRM Institute of Science and Technology. Datasets: Kermany et al. (2018) chest X-ray pneumonia dataset; RSNA Pneumonia Detection Challenge (2018). This prototype is for research and teaching only and is not a medical device.</p>
+</div></footer>
+
+<script src="ort/ort.wasm.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f3=v=>v.toFixed(3);
+const M={resnet50:'ResNet50',densenet121:'DenseNet121',efficientnet_b0:'EfficientNet-B0'};
+const INT=[['resnet50',.979,.992,.718,.854,.918,.889,'3 of 390'],['densenet121',.981,.997,.722,.857,.922,.894,'1 of 390'],['efficientnet_b0',.975,.974,.833,.907,.939,.921,'10 of 390']];
+const EXT=[['resnet50',.934,.922,.787,.812,.864,.854],['densenet121',.943,.887,.836,.844,.865,.862],['efficientnet_b0',.926,.851,.867,.865,.858,.859]];
+const best=(rows,i)=>Math.max(...rows.map(r=>r[i]));
+const row=(r,rows,n)=>'<tr><td>'+M[r[0]]+'</td>'+r.slice(1,n).map((v,i)=>'<td>'+(v===best(rows,i+1)?'<strong>'+f3(v)+'</strong>':f3(v))+'</td>').join('')+(r[7]?'<td>'+r[7]+'</td>':'')+'</tr>';
+$('tInt').tBodies[0].innerHTML=INT.map(r=>row(r,INT,7)).join('');
+$('tExt').tBodies[0].innerHTML=EXT.map(r=>row(r,EXT,7)).join('');
+const bars=(el,i,lo)=>{$(el).innerHTML=INT.map((r,k)=>{const e=EXT[k][i],n=r[i],w=v=>((v-lo)/(1-lo)*100).toFixed(1);return '<div class="bar"><h4>'+M[r[0]]+'</h4><div class="bl"><span>Kermany</span><div class="bt"><i class="hi" style="width:'+w(n)+'%"></i></div><em>'+f3(n)+'</em></div><div class="bl"><span>RSNA</span><div class="bt"><i style="width:'+w(e)+'%"></i></div><em>'+f3(e)+'</em></div></div>'}).join('')};
+bars('bAuc',1,.8);bars('bRec',2,.8);
+const XB={K:.347,R:.272};
+const XAI=[['densenet121','Grad-CAM',.438,.350,.445],['densenet121','Grad-CAM++',.404,.356,.535],['efficientnet_b0','Grad-CAM',.434,.372,.525],['efficientnet_b0','Grad-CAM++',.432,.428,.640],['resnet50','Grad-CAM',.452,.379,.460],['resnet50','Grad-CAM++',.435,.392,.430]];
+$('tXai').tBodies[0].innerHTML=XAI.map(r=>'<tr><td>'+M[r[0]]+'</td><td>'+r[1]+'</td><td>'+f3(r[2])+'</td><td>'+(r[2]/XB.K).toFixed(2)+'×</td><td>'+f3(r[3])+'</td><td>'+(r[3]==.428?'<strong>':'')+(r[3]/XB.R).toFixed(2)+'×'+(r[3]==.428?'</strong>':'')+'</td><td>'+Math.round(r[4]*100)+'%</td></tr>').join('');
+
+const gal=$('gal');const gstep=d=>{const w=gal.querySelector('figure').getBoundingClientRect().width+16;gal.scrollBy({left:d*w,behavior:'smooth'})};
+$('gPrev').onclick=()=>gstep(-1);$('gNext').onclick=()=>gstep(1);
+gal.tabIndex=0;gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight')gstep(1);if(e.key==='ArrowLeft')gstep(-1)});
+
+// ---------- live demo ----------
+const MODEL_PARTS=['model/model.zip.part0','model/model.zip.part1','model/model.zip.part2'];
+const S=224,MEAN=[.485,.456,.406],STD=[.229,.224,.225];
+let sess=null,cfg=null,busy=false,box=[0,0,448,448];
+const st=$('status'),cIn=$('cIn'),cCam=$('cCam');
+const setStatus=t=>{st.textContent=t};
+const btns=[$('exP'),$('exN')];
+async function fetchBytes(url,label){
+  const r=await fetch(url);if(!r.ok)throw new Error(label+' could not be loaded');
+  const tot=+r.headers.get('content-length')||0;if(!r.body){return new Uint8Array(await r.arrayBuffer())}
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;setStatus('Loading the model: '+(got/1e6).toFixed(1)+(tot?' of '+(tot/1e6).toFixed(1):'')+' MB')}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+async function init(){
+  try{
+    if(!window.ort)throw new Error('The model runtime did not load');
+    ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;
+    const cr=await fetch('model/web_config.json');if(!cr.ok)throw new Error('Settings file missing');cfg=await cr.json();
+    $('thr').style.left=(cfg.threshold*100)+'%';$('thrlab').textContent='red line = threshold ('+(cfg.threshold*100).toFixed(1)+'%)';
+    const parts=[];for(const u of MODEL_PARTS)parts.push(await fetchBytes(u,'The model'));const zip=new Uint8Array(parts.reduce((a,b)=>a+b.length,0));{let o=0;for(const q of parts){zip.set(q,o);o+=q.length}}const dv=new DataView(zip.buffer,zip.byteOffset);
+    if(dv.getUint32(0,true)!==0x04034b50||dv.getUint16(8,true)!==0)throw new Error('The model archive is not in the expected format');
+    const off=30+dv.getUint16(26,true)+dv.getUint16(28,true),buf=zip.subarray(off,off+dv.getUint32(18,true));
+    setStatus('Starting the model…');
+    sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+    setStatus('Model ready. Running the pneumonia example…');
+    await loadUrl('ex/pneumonia.jpg');
+  }catch(e){setStatus('The demo could not start: '+e.message+'. Try reloading the page.');console.error(e)}
+}
+function drawFit(img){ // square letterbox for display, stretched copy for the model (as in training)
+  const d=cIn.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,448,448);
+  const k=Math.min(448/img.width,448/img.height),w=img.width*k,h=img.height*k;box=[(448-w)/2,(448-h)/2,w,h];d.drawImage(img,...box);
+}
+function toTensor(img){
+  const c=document.createElement('canvas');c.width=S;c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(img,0,0,S,S);
+  const p=x.getImageData(0,0,S,S).data,n=S*S,t=new Float32Array(3*n),gray=new Float32Array(n);
+  for(let i=0;i<n;i++){const g=Math.round((p[4*i]*299+p[4*i+1]*587+p[4*i+2]*114)/1000)/255;gray[i]=g;for(let ch=0;ch<3;ch++)t[ch*n+i]=(g-MEAN[ch])/STD[ch]}
+  return {t,gray};
+}
+function jet(v){const r=Math.min(1,Math.max(0,1.5-Math.abs(4*v-3))),g=Math.min(1,Math.max(0,1.5-Math.abs(4*v-2))),b=Math.min(1,Math.max(0,1.5-Math.abs(4*v-1)));return [r*255,g*255,b*255]}
+function drawCam(gray,feat,cls){
+  const w=cfg.cam_weights[cls],K=w.length,cam=new Float32Array(49);
+  for(let k=0;k<K;k++){const wk=w[k],o=k*49;for(let i=0;i<49;i++)cam[i]+=wk*feat[o+i]}
+  let mn=Infinity,mx=-Infinity;for(let i=0;i<49;i++){cam[i]=Math.max(0,cam[i]);mn=Math.min(mn,cam[i]);mx=Math.max(mx,cam[i])}
+  const rng=mx-mn||1,c=document.createElement('canvas');c.width=S;c.height=S;const x=c.getContext('2d'),im=x.createImageData(S,S);
+  for(let yy=0;yy<S;yy++){const fy=Math.min(6,Math.max(0,(yy+.5)*7/S-.5)),y0=Math.floor(fy),y1=Math.min(6,y0+1),dy=fy-y0;
+    for(let xx=0;xx<S;xx++){const fx=Math.min(6,Math.max(0,(xx+.5)*7/S-.5)),x0=Math.floor(fx),x1=Math.min(6,x0+1),dx=fx-x0;
+      const v=((cam[y0*7+x0]*(1-dx)+cam[y0*7+x1]*dx)*(1-dy)+(cam[y1*7+x0]*(1-dx)+cam[y1*7+x1]*dx)*dy-mn)/rng;
+      const [r,g,b]=jet(v),gv=gray[yy*S+xx]*255,i=4*(yy*S+xx);im.data[i]=.5*r+.5*gv;im.data[i+1]=.5*g+.5*gv;im.data[i+2]=.5*b+.5*gv;im.data[i+3]=255}}
+  x.putImageData(im,0,0);const d=cCam.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,448,448);d.imageSmoothingEnabled=true;d.drawImage(c,...box);
+}
+async function analyse(img){
+  if(!sess){drawFit(img);setStatus('The model is still loading. Try again in a moment.');return}
+  if(busy)return;busy=true;btns.forEach(b=>b.disabled=true);
+  try{
+    drawFit(img);setStatus('Analysing…');await new Promise(r=>setTimeout(r,30));
+    const t0=performance.now(),{t,gray}=toTensor(img);
+    const out=await sess.run({input:new ort.Tensor('float32',t,[1,3,S,S])});
+    const l=out.logits.data,m=Math.max(l[0],l[1]),e0=Math.exp(l[0]-m),e1=Math.exp(l[1]-m),p=e1/(e0+e1),cls=p>=cfg.threshold?1:0;
+    drawCam(gray,out.features.data,cls);
+    const r=$('res');r.textContent=cls?'Pneumonia suspected':'Normal';r.className='res '+(cls?'pos':'neg');
+    $('pv').textContent=(p*100).toFixed(1)+'%';$('bar').style.width=(p*100).toFixed(1)+'%';
+    setStatus('Done in '+((performance.now()-t0)/1000).toFixed(1)+' s. Heatmap shows the '+(cls?'pneumonia':'normal')+' class.');
+  }catch(e){setStatus('Could not analyse this image: '+e.message);console.error(e)}
+  busy=false;btns.forEach(b=>b.disabled=false);
+}
+function loadUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=async()=>{await analyse(im);res()};im.onerror=()=>rej(new Error('image could not be read'));im.src=u})}
+function loadFile(f){if(!f||!f.type.startsWith('image/')){setStatus('Please choose an image file (JPEG or PNG).');return}const u=URL.createObjectURL(f);loadUrl(u).catch(e=>setStatus('Could not open this file: '+e.message)).finally(()=>URL.revokeObjectURL(u))}
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+$('exP').onclick=()=>loadUrl('ex/pneumonia.jpg');$('exN').onclick=()=>loadUrl('ex/normal.jpg');
+const stg=$('stage');['dragenter','dragover'].forEach(n=>stg.addEventListener(n,e=>{e.preventDefault();stg.classList.add('over')}));
+['dragleave','drop'].forEach(n=>stg.addEventListener(n,e=>{e.preventDefault();stg.classList.remove('over')}));
+stg.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+{const d=cIn.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,448,448);cCam.getContext('2d').fillRect(0,0,448,448)}
+init();
+}
+</script>
+</body>
+</html>

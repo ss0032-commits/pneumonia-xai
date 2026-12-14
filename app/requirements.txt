@@ -1,0 +1,7 @@
+torch
+torchvision
+grad-cam
+gradio
+fpdf2
+pillow
+numpy
