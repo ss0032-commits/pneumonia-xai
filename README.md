@@ -2,7 +2,7 @@
 
 A chest X-ray pneumonia screening model that shows where it looked, tested on data from a second hospital.
 
-**Live demo:** https://YOUR-USERNAME.github.io/pneumonia-xai/ — the model runs in your browser; the image never leaves your device.
+**Live demo:** https://ss0032-commits.github.io/pneumonia-xai/ — the model runs in your browser; the image never leaves your device.
 
 > Decision support only. This is a student research prototype, not a medical device.
 
